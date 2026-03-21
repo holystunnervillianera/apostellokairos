@@ -3,15 +3,22 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, CheckCircle2, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle2, Zap, LogOut } from "lucide-react";
 import { Link } from "wouter";
+import { getLoginUrl } from "@/const";
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const { data: user } = trpc.auth.me.useQuery();
-  const { data: products, isLoading } = trpc.products.list.useQuery();
+  const { data: user, isLoading: userLoading } = trpc.auth.me.useQuery();
+  const { data: products, isLoading: productsLoading } = trpc.products.list.useQuery();
+  const logoutMutation = trpc.auth.logout.useMutation();
 
   const featuredProducts = products?.slice(0, 3) || [];
+
+  const handleLogout = async () => {
+    await logoutMutation.mutateAsync();
+    setLocation("/");
+  };
 
   // Covert keyboard shortcut: Ctrl+Shift+A to access command center
   useEffect(() => {
@@ -30,6 +37,49 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Navigation */}
+      <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
+        <div className="container flex items-center justify-between h-16">
+          <div className="flex items-center gap-2">
+            <Zap className="w-6 h-6 text-primary" />
+            <span className="font-bold text-lg">Vibe Coding</span>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            {userLoading ? (
+              <div className="w-20 h-10 bg-muted rounded animate-pulse" />
+            ) : user ? (
+              <>
+                <span className="text-sm text-muted-foreground">{user.name || user.email}</span>
+                {user.role === "admin" && (
+                  <Link href="/command-center">
+                    <Button size="sm" variant="outline">
+                      Command Center
+                    </Button>
+                  </Link>
+                )}
+                <Button 
+                  size="sm" 
+                  variant="ghost"
+                  onClick={handleLogout}
+                  disabled={logoutMutation.isPending}
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <Button 
+                size="sm"
+                onClick={() => window.location.href = getLoginUrl()}
+              >
+                Login
+              </Button>
+            )}
+          </div>
+        </div>
+      </nav>
+
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground py-24 sm:py-32 lg:py-40">
         {/* Decorative elements */}
@@ -76,7 +126,7 @@ export default function Home() {
             </p>
           </div>
 
-          {isLoading ? (
+          {productsLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-96 bg-card rounded-lg animate-pulse"></div>
