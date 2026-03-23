@@ -10,6 +10,7 @@ import { protonEmailRouter } from "./integrations/proton-email";
 import { smsForwardingRouter } from "./integrations/sms-forwarding";
 import { accountCreatorRouter } from "./agents/account-creator";
 import { salesBlitzExecutorRouter } from "./agents/sales-blitz-executor";
+import { managerRouter } from "./agents/manager-router";
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
 const stripe = stripeKey ? new Stripe(stripeKey) : null;
@@ -296,6 +297,7 @@ export const appRouter = router({
   sms: smsForwardingRouter,
   accountCreator: accountCreatorRouter,
   salesBlitz: salesBlitzExecutorRouter,
+  manager: managerRouter,
 });
 
 export type AppRouter = typeof appRouter;
