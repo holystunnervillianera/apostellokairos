@@ -4,20 +4,16 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, CheckCircle2, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Lock, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
-
-declare global {
-  interface Window {
-    Stripe: any;
-  }
-}
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<{ type: "product" | "bundle"; id: number }[]>([]);
+  const [wiseLink, setWiseLink] = useState<string | null>(null);
+  const [orderId, setOrderId] = useState<number | null>(null);
 
   // Get query parameters
   useEffect(() => {
@@ -36,7 +32,7 @@ export default function Checkout() {
   const { data: products } = trpc.products.list.useQuery();
   const { data: bundles } = trpc.bundles.list.useQuery();
 
-  const createCheckoutSession = trpc.checkout.createSession.useMutation();
+  const createWiseSession = trpc.wise.createSession.useMutation();
 
   const getSelectedItemsData = () => {
     const items = selectedItems.map((item) => {
@@ -64,19 +60,20 @@ export default function Checkout() {
         .filter((item) => item.type === "product")
         .map((item) => item.id);
 
-      const bundleId = selectedItems.find((item) => item.type === "bundle")?.id;
-
-      const result = await createCheckoutSession.mutateAsync({
-        productIds: productIds.length > 0 ? productIds : undefined,
-        bundleId,
-        successUrl: `${window.location.origin}/success`,
-        cancelUrl: `${window.location.origin}/checkout`,
+      // Create Wise payment session
+      const result = await createWiseSession.mutateAsync({
+        products: productIds.map((id) => ({
+          productId: id,
+          quantity: 1,
+        })),
       });
 
-      if (result.url) {
-        window.location.href = result.url;
+      if (result.success && result.session) {
+        setOrderId(result.session.orderId);
+        setWiseLink(result.session.wiseLink);
       } else {
-        setError("Failed to create checkout session");
+        setError("Failed to create payment session");
+        setLoading(false);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -188,28 +185,46 @@ export default function Checkout() {
                     </div>
                   </div>
 
-                  <Button
-                    size="lg"
-                    className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                    onClick={handleCheckout}
-                    disabled={loading || itemsData.length === 0}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                        Processing...
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-5 h-5 mr-2" />
-                        Pay ${total.toFixed(2)}
-                      </>
-                    )}
-                  </Button>
+                  {!wiseLink ? (
+                    <Button
+                      size="lg"
+                      className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                      onClick={handleCheckout}
+                      disabled={loading || itemsData.length === 0}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-5 h-5 mr-2" />
+                          Pay ${total.toFixed(2)}
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <a href={wiseLink} target="_blank" rel="noopener noreferrer" className="block">
+                      <Button
+                        size="lg"
+                        className="w-full bg-blue-600 text-white hover:bg-blue-700"
+                      >
+                        <ExternalLink className="w-5 h-5 mr-2" />
+                        Complete Payment on Wise
+                      </Button>
+                    </a>
+                  )}
 
                   <p className="text-xs text-muted-foreground text-center">
-                    Powered by Stripe. Your payment information is secure.
+                    {wiseLink ? "You will be redirected to Wise to complete your secure payment" : "Powered by Wise. Your payment information is secure."}
                   </p>
+
+                  {orderId && (
+                    <div className="p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-900">
+                      Order #{orderId} created. Click the button above to complete payment.
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
