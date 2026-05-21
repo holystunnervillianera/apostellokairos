@@ -11,6 +11,7 @@ import CommandCenterDashboard from "./pages/CommandCenterDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import WiseCheckout from "./pages/WiseCheckout";
 import GuestCheckout from "./pages/GuestCheckout";
+import StripeCheckout from "./pages/StripeCheckout";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -28,6 +29,7 @@ function Router() {
         <Route path="/admin-dashboard" component={AdminDashboard} />
         <Route path="/wise-checkout" component={WiseCheckout} />
         <Route path="/guest-checkout" component={GuestCheckout} />
+        <Route path="/stripe-checkout" component={StripeCheckout} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

@@ -124,7 +124,7 @@ export default function ProductDetail() {
                 </CardHeader>
 
                 <CardContent className="space-y-4">
-                  <Link href={`/guest-checkout?product=${product.id}`}>
+                  <Link href={`/stripe-checkout?product=${product.id}`}>
                     <Button size="lg" className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90">
                       <Zap className="w-5 h-5 mr-2" />
                       Get Access Now
